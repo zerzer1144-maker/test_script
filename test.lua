@@ -1,306 +1,456 @@
---[[ Obfuscated by Hermanos ]]--
-local _0x1a2b3c = string.char
-local _0x4d5e6f = table.concat
-local _0x7g8h9i = function(_0xstr) local _0xout = {} for _0xi = 1, #_0xstr do _0xout[_0xi] = _0x1a2b3c(_0xstr:byte(_0xi) - 1) end return _0x4d5e6f(_0xout) end
-local _0xDEC = function(_0xs) local _0xr = "" for _0xi = 1, #_0xs, 2 do _0xr = _0xr .. _0x1a2b3c(tonumber(_0xs:sub(_0xi, _0xi + 1), 16)) end return _0xr end
+-- [[ AUTO DUNGEON V40 - ALL BUGS FIXED ]] --
+getgenv().AutoDungeonID = game:GetService("HttpService"):GenerateGUID(false)
+local ThisScriptID = getgenv().AutoDungeonID
 
-local _0xSVC = {
-    _0xPLY = _0xDEC("506c6179657273"),
-    _0xWRK = _0xDEC("776f726b7370616365"),
-    _0xRUN = _0xDEC("52756e53657276696365"),
-    _0xUIS = _0xDEC("55736572496e70757453657276696365"),
-    _0xSTS = _0xDEC("5374617473"),
-    _0xCOR = _0xDEC("436f7265477569"),
-    _0xCHR = _0xDEC("4368617261637465724164646564"),
-    _0xHRP = _0xDEC("48756d616e6f6964526f6f7450617274"),
-    _0xHUM = _0xDEC("48756d616e6f6964"),
-    _0xNET = _0xDEC("4e6574776f726b"),
-    _0xPNG = _0xDEC("446174612050696e67"),
-    _0xFIR = _0xDEC("4669726553657276657222"),
-    _0xINV = _0xDEC("496e766f6b6553657276657222")
+-- Services
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local CoreGui = game:GetService("CoreGui")
+local LocalPlayer = Players.LocalPlayer
+
+-- Cleanup
+pcall(function() CoreGui:FindFirstChild("DungeonUI_V40"):Destroy() end)
+
+-- Settings
+local Settings = {
+    Loop = false, Attack = false, Walk = false, MiniGame = true, AutoClick = true, AntiAFK = true,
+    Range = 150, KeepDist = 15, Delay = 0.03, Prediction = 0.12,
+    BrewMultiplier = 4.0, -- ตัวคูณ Brew Minigame
+    ClickDelay = 0.05,
+    CurrentState = "LOBBY",
 }
 
-local _0xG = game
-local _0xGS = _0xG.GetService
-local _0xP = _0xGS(_0xG, _0xSVC._0xPLY)
-local _0xLP = _0xP.LocalPlayer
-local _0xCAM = _0xGS(_0xG, "Workspace").CurrentCamera
-local _0xRS = _0xGS(_0xG, _0xSVC._0xRUN)
-local _0xUI = _0xGS(_0xG, _0xSVC._0xUIS)
-local _0xST = _0xGS(_0xG, _0xSVC._0xSTS)
+-- Cache
+local Cache = { Target = nil, TargetRoot = nil, LastTargetScan = 0, LastAttack = 0 }
 
-local _0xCHAR = _0xLP.Character or _0xLP.CharacterAdded:Wait()
-_0xLP.CharacterAdded:Connect(function(_0xc) _0xCHAR = _0xc end)
+-- Remote
+local RemoteEvent = nil
+pcall(function()
+    RemoteEvent = ReplicatedStorage.Modules.Utility.Network.Events.RemoteEvent
+end)
 
-getgenv()[_0x7g8h9i("Tfuujoht")] = {
-    [_0x7g8h9i("TjmfouBjn")] = false,
-    [_0x7g8h9i("TjmfouBjnNpef")] = _0x7g8h9i("GPW"),
-    [_0x7g8h9i("BjnQbsu")] = _0xSVC._0xHRP,
-    [_0x7g8h9i("BjnSbohf")] = 2500,
-    [_0x7g8h9i("Qsfejdujpo")] = 0.137,
-    [_0x7g8h9i("TipxGPW")] = false,
-    [_0x7g8h9i("GPWSbejvt")] = 300,
-    [_0x7g8h9i("FTQ`Mjof")] = false,
-    [_0x7g8h9i("UbshfuJoejdbups")] = false
-}
+-- ==========================================
+-- ANTI AFK
+-- ==========================================
+local VirtualUser = game:GetService("VirtualUser")
+LocalPlayer.Idled:Connect(function()
+    if Settings.AntiAFK then
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton2(Vector2.new())
+    end
+end)
 
-getgenv()[_0x7g8h9i("Tubuf")] = {
-    [_0x7g8h9i("Ubshfu")] = nil,
-    [_0x7g8h9i("BjnQpjou")] = nil
-}
+-- ==========================================
+-- CORE FUNCTIONS
+-- ==========================================
+local function CheckScript() return getgenv().AutoDungeonID == ThisScriptID end
 
-local _0xSETT = getgenv()[_0x7g8h9i("Tfuujoht")]
-local _0xSTATE = getgenv()[_0x7g8h9i("Tubuf")]
+local function IsAlive()
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChild("Humanoid")
+    return hum and hum.Health > 0
+end
 
-local _0xCG = (typeof(gethui) == "function" and gethui()) or _0xGS(_0xG, _0xSVC._0xCOR)
-local _0xOLD = _0xCG:FindFirstChild(_0x7g8h9i("Ifsnbopt`BoujGsff{f"))
-if _0xOLD then _0xOLD:Destroy() end
+local function GetMyRoot()
+    local char = LocalPlayer.Character
+    return char and char:FindFirstChild("HumanoidRootPart")
+end
 
-local _0xVS = Instance.new(_0x7g8h9i("TdsffoHvj"))
-_0xVS.Name = _0x7g8h9i("Ifsnbopt`BoujGsff{f")
-_0xVS.Parent = _0xCG
-_0xVS.ResetOnSpawn = false
+-- ==========================================
+-- DEATH DETECTION (SIMPLE & RELIABLE)
+-- ==========================================
+local function IsDeathScreenShowing()
+    local PlayerGui = LocalPlayer:FindFirstChild("PlayerGui")
+    if not PlayerGui then return false end
+    local gameGui = PlayerGui:FindFirstChild("Game")
+    if not gameGui then return false end
+    local deathScreen = gameGui:FindFirstChild("DeathScreen")
+    if not deathScreen then return false end
+    
+    -- เช็คเฉพาะ Visible property เท่านั้น
+    return deathScreen.Visible == true
+end
 
-local _0xFOV = Instance.new(_0x7g8h9i("JnbhfMbcfm"))
-_0xFOV.Name = _0x7g8h9i("GPW")
-_0xFOV.Image = _0x7g8h9i("scybttfuje;04681:6898")
-_0xFOV.BackgroundTransparency = 1
-_0xFOV.ImageColor3 = Color3.fromRGB(0, 255, 120)
-_0xFOV.ImageTransparency = 0.8
-_0xFOV.Parent = _0xVS
-_0xFOV.Visible = false
+-- ออกจากเกม
+local function LeaveDeathGame()
+    if not RemoteEvent then return false end
+    local success = pcall(function()
+        RemoteEvent:FireServer("LeaveDeathGame", nil, tick())
+    end)
+    return success
+end
 
-local _0xVISC = { [_0x7g8h9i("Epnf")] = nil, [_0x7g8h9i("Cfbn")] = nil }
-
-task.spawn(function()
-    while true do
-        task.wait()
-        local _0xSA = _0xSETT[_0x7g8h9i("TjmfouBjn")]
-        local _0xEL = _0xSETT[_0x7g8h9i("FTQ`Mjof")]
-        local _0xTI = _0xSETT[_0x7g8h9i("UbshfuJoejdbups")]
-        
-        if not _0xSA and not _0xEL and not _0xTI then
-            _0xSTATE[_0x7g8h9i("Ubshfu")] = nil
-            _0xFOV.Visible = false
-            local _0xD = _0xVISC[_0x7g8h9i("Epnf")]
-            local _0xB = _0xVISC[_0x7g8h9i("Cfbn")]
-            if _0xD then _0xD.Visible = false end
-            if _0xB then _0xB.Enabled = false end
-            task.wait(0.5)
-            continue
+-- ==========================================
+-- TARGET SYSTEM
+-- ==========================================
+local function GetTarget()
+    local myRoot = GetMyRoot()
+    if not myRoot then return nil, nil end
+    local myPos = myRoot.Position
+    local now = tick()
+    
+    -- Sticky target
+    if Cache.Target and Cache.Target.Parent then
+        local hum = Cache.Target:FindFirstChild("Humanoid")
+        if hum and hum.Health > 0 then
+            local tRoot = Cache.Target:FindFirstChild("HumanoidRootPart") or Cache.Target:FindFirstChild("Torso")
+            if tRoot and (myPos - tRoot.Position).Magnitude <= Settings.Range * 1.3 then
+                Cache.TargetRoot = tRoot
+                return Cache.Target, tRoot
+            end
         end
-
-        local _0xCH = _0xLP.Character
-        if _0xCH and _0xCH:FindFirstChild(_0xSVC._0xHRP) then
-            local _0xCLO = nil
-            local _0xMD = _0xSETT[_0x7g8h9i("BjnSbohf")]
-            local _0xMP = _0xUI:GetMouseLocation()
-            local _0xMYP = _0xCH[_0xSVC._0xHRP].Position
-            
-            for _, _0xPLR in pairs(_0xP:GetPlayers()) do
-                if _0xPLR ~= _0xLP and _0xPLR.Character and _0xPLR.Character:FindFirstChild(_0xSVC._0xHRP) and _0xPLR.Character:FindFirstChild(_0xSVC._0xHUM) and _0xPLR.Character[_0xSVC._0xHUM].Health > 0 then
-                    local _0xHR = _0xPLR.Character[_0xSVC._0xHRP]
-                    local _0xDI = (_0xMYP - _0xHR.Position).Magnitude
-                    
-                    if _0xDI <= _0xSETT[_0x7g8h9i("BjnSbohf")] then
-                        local _0xSP, _0xOS = _0xCAM:WorldToViewportPoint(_0xHR.Position)
-                        local _0xVAL = false
-                        
-                        if _0xSETT[_0x7g8h9i("TjmfouBjnNpef")] == _0x7g8h9i("471") then
-                            _0xVAL = true
-                        elseif _0xSETT[_0x7g8h9i("TjmfouBjnNpef")] == _0x7g8h9i("GPW") and _0xOS then
-                            if (Vector2.new(_0xSP.X, _0xSP.Y) - _0xMP).Magnitude <= _0xSETT[_0x7g8h9i("GPWSbejvt")] then
-                                _0xVAL = true
-                            end
-                        end
-
-                        if _0xVAL and _0xDI < _0xMD then
-                            _0xMD = _0xDI
-                            _0xCLO = _0xPLR
+    end
+    
+    -- Throttle
+    if now - Cache.LastTargetScan < 0.1 then return Cache.Target, Cache.TargetRoot end
+    Cache.LastTargetScan = now
+    Cache.Target, Cache.TargetRoot = nil, nil
+    
+    local closest, closestRoot, minDist = nil, nil, Settings.Range
+    local world = Workspace:FindFirstChild("World")
+    if not world then return nil, nil end
+    
+    for _, folderName in pairs({"Enemies", "RenderedEnemies"}) do
+        local folder = world:FindFirstChild(folderName)
+        if folder then
+            for _, v in pairs(folder:GetChildren()) do
+                if v:IsA("Model") then
+                    local hum = v:FindFirstChild("Humanoid")
+                    local root = v:FindFirstChild("HumanoidRootPart") or v:FindFirstChild("Torso")
+                    if hum and root and hum.Health > 0 then
+                        local dist = (myPos - root.Position).Magnitude
+                        if dist < minDist then
+                            minDist, closest, closestRoot = dist, v, root
                         end
                     end
                 end
             end
-
-            _0xSTATE[_0x7g8h9i("Ubshfu")] = _0xCLO
-
-            if _0xCLO and _0xCLO.Character and _0xCLO.Character:FindFirstChild(_0xSETT[_0x7g8h9i("BjnQbsu")]) then
-                local _0xTP = _0xCLO.Character[_0xSETT[_0x7g8h9i("BjnQbsu")]]
-                local _0xPG = (_0xST[_0xSVC._0xNET].ServerStatsItem[_0xSVC._0xPNG]:GetValue() or 50) / 1000
-                local _0xVEL = _0xTP.Velocity
-                local _0xDV = Vector3.new(_0xVEL.X, _0xVEL.Y * 0.5, _0xVEL.Z)
-                _0xSTATE[_0x7g8h9i("BjnQpjou")] = _0xTP.Position + (_0xDV * (_0xPG + _0xSETT[_0x7g8h9i("Qsfejdujpo")]))
-            else
-                _0xSTATE[_0x7g8h9i("BjnQpjou")] = nil
-            end
-        else
-            _0xSTATE[_0x7g8h9i("Ubshfu")] = nil
         end
     end
-end)
-
-_0xRS.RenderStepped:Connect(function()
-    local _0xTG = _0xSTATE[_0x7g8h9i("Ubshfu")]
     
-    if _0xSETT[_0x7g8h9i("TipxGPW")] and _0xSETT[_0x7g8h9i("TjmfouBjnNpef")] == _0x7g8h9i("GPW") then
-        local _0xM = _0xUI:GetMouseLocation()
-        _0xFOV.Visible = true
-        _0xFOV.Size = UDim2.fromOffset(_0xSETT[_0x7g8h9i("GPWSbejvt")] * 2, _0xSETT[_0x7g8h9i("GPWSbejvt")] * 2)
-        _0xFOV.Position = UDim2.new(0, _0xM.X - _0xSETT[_0x7g8h9i("GPWSbejvt")], 0, _0xM.Y - _0xSETT[_0x7g8h9i("GPWSbejvt")])
-    else
-        _0xFOV.Visible = false
-    end
-
-    if _0xTG and _0xTG.Character and _0xTG.Character:FindFirstChild(_0xSVC._0xHRP) then
-        local _0xRT = _0xTG.Character[_0xSVC._0xHRP]
-        
-        if _0xSETT[_0x7g8h9i("UbshfuJoejdbups")] then
-            if not _0xVISC[_0x7g8h9i("Epnf")] then
-                local _0xD = Instance.new(_0x7g8h9i("TqifsfIboemfBepsonfou"))
-                _0xD.Color3 = Color3.fromRGB(0, 255, 0)
-                _0xD.Transparency = 0.6
-                _0xD.Radius = 5
-                _0xD.AlwaysOnTop = true
-                _0xD.ZIndex = 10
-                _0xVISC[_0x7g8h9i("Epnf")] = _0xD
-            end
-            _0xVISC[_0x7g8h9i("Epnf")].Adornee = _0xRT
-            _0xVISC[_0x7g8h9i("Epnf")].Parent = _0xRT
-            _0xVISC[_0x7g8h9i("Epnf")].Visible = true
-        elseif _0xVISC[_0x7g8h9i("Epnf")] then
-            _0xVISC[_0x7g8h9i("Epnf")].Visible = false
-        end
-        
-        if _0xSETT[_0x7g8h9i("FTQ`Mjof")] and _0xLP.Character[_0xSVC._0xHRP] then
-            if not _0xVISC[_0x7g8h9i("Cfbn")] then
-                local _0xA0 = Instance.new(_0x7g8h9i("Buubdinfou"))
-                local _0xA1 = Instance.new(_0x7g8h9i("Buubdinfou"))
-                local _0xBM = Instance.new(_0x7g8h9i("Cfbn"))
-                _0xBM.FaceCamera = true
-                _0xBM.Color = ColorSequence.new(Color3.fromRGB(255, 0, 0))
-                _0xBM.Width0 = 0.2
-                _0xBM.Width1 = 0.2
-                _0xBM.Texture = _0x7g8h9i("scybttfuje;557222382")
-                _0xBM.Transparency = NumberSequence.new(0.1)
-                _0xBM.Attachment0 = _0xA0
-                _0xBM.Attachment1 = _0xA1
-                _0xVISC[_0x7g8h9i("Cfbn")] = _0xBM
-            end
-            _0xVISC[_0x7g8h9i("Cfbn")].Attachment0.Parent = _0xLP.Character[_0xSVC._0xHRP]
-            _0xVISC[_0x7g8h9i("Cfbn")].Attachment1.Parent = _0xRT
-            _0xVISC[_0x7g8h9i("Cfbn")].Parent = _0xLP.Character[_0xSVC._0xHRP]
-            _0xVISC[_0x7g8h9i("Cfbn")].Enabled = true
-        elseif _0xVISC[_0x7g8h9i("Cfbn")] then
-            _0xVISC[_0x7g8h9i("Cfbn")].Enabled = false
-        end
-    else
-        if _0xVISC[_0x7g8h9i("Epnf")] then _0xVISC[_0x7g8h9i("Epnf")].Visible = false end
-        if _0xVISC[_0x7g8h9i("Cfbn")] then _0xVISC[_0x7g8h9i("Cfbn")].Enabled = false end
-    end
-end)
-
-local function _0xSAFE(_0xTBL, _0xPOS, _0xDIR, _0xMYP, _0xDEP, _0xVIS)
-    if _0xDEP > 3 then return end
-    if _0xVIS[_0xTBL] then return end
-    _0xVIS[_0xTBL] = true
-    for _0xK, _0xV in pairs(_0xTBL) do
-        if typeof(_0xV) == _0x7g8h9i("Wfdups4") then
-            if _0xV.Magnitude > 50 then _0xTBL[_0xK] = _0xPOS
-            elseif _0xV.Magnitude <= 50 then _0xTBL[_0xK] = _0xDIR end
-        elseif typeof(_0xV) == _0x7g8h9i("DGsbnf") then
-            _0xTBL[_0xK] = CFrame.lookAt(_0xMYP, _0xPOS)
-        elseif type(_0xV) == _0x7g8h9i("ubcmf") then
-            _0xSAFE(_0xV, _0xPOS, _0xDIR, _0xMYP, _0xDEP + 1, _0xVIS)
-        end
-    end
+    Cache.Target, Cache.TargetRoot = closest, closestRoot
+    return closest, closestRoot
 end
 
-local _0xONC
-_0xONC = hookmetamethod(_0xG, _0x7g8h9i("``obnfdbmm"), newcclosure(function(_0xSELF, ...)
-    if not _0xSETT[_0x7g8h9i("TjmfouBjn")] or not _0xSTATE[_0x7g8h9i("BjnQpjou")] then return _0xONC(_0xSELF, ...) end
-    local _0xMTH = getnamecallmethod()
-    local _0xNM = tostring(_0xSELF.Name):lower()
-    local _0xFLT = {_0x7g8h9i("vqebuf"), _0x7g8h9i("vj"), _0x7g8h9i("hvj"), _0x7g8h9i("ebub"), _0x7g8h9i("tbwf"), _0x7g8h9i("mpbe"), _0x7g8h9i("jowfoupsz"), _0x7g8h9i("de"), _0x7g8h9i("difdl")}
-    for _, _0xF in ipairs(_0xFLT) do
-        if _0xNM:find(_0xF) then return _0xONC(_0xSELF, ...) end
-    end
-    if _0xMTH == _0x7g8h9i("GjsfTfswfs") or _0xMTH == _0x7g8h9i("JowplfTfswfs") then
-        local _0xPOS = _0xSTATE[_0x7g8h9i("BjnQpjou")]
-        local _0xMYP = _0xLP.Character[_0xSVC._0xHRP].Position
-        local _0xDIR = (_0xPOS - _0xMYP).Unit
-        local _0xARGS = {...}
-        local _0xMOD = false
-        for _0xI, _0xV in ipairs(_0xARGS) do
-            if typeof(_0xV) == _0x7g8h9i("Wfdups4") then
-                if _0xV.Magnitude > 50 then _0xARGS[_0xI] = _0xPOS; _0xMOD = true
-                else _0xARGS[_0xI] = _0xDIR; _0xMOD = true end
-            elseif typeof(_0xV) == _0x7g8h9i("DGsbnf") then
-                _0xARGS[_0xI] = CFrame.lookAt(_0xMYP, _0xPOS)
-                _0xMOD = true
-            elseif type(_0xV) == _0x7g8h9i("ubcmf") then
-                _0xSAFE(_0xV, _0xPOS, _0xDIR, _0xMYP, 0, {})
-                _0xMOD = true
-            end
-        end
-        if _0xMOD then return _0xONC(_0xSELF, unpack(_0xARGS)) end
-    end
-    return _0xONC(_0xSELF, ...)
-end))
+local function GetPredictedPos(root)
+    return root and (root.Position + root.Velocity * Settings.Prediction) or nil
+end
 
-local _0xCFG = Instance.new(_0x7g8h9i("Gsbnf"))
-_0xCFG.Size = UDim2.fromOffset(320, 380)
-_0xCFG.Position = UDim2.new(0.5, 0, 0.5, 0)
-_0xCFG.AnchorPoint = Vector2.new(0.5, 0.5)
-_0xCFG.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
-_0xCFG.Active = true
-_0xCFG.Draggable = true
-_0xCFG.Parent = _0xVS
-Instance.new(_0x7g8h9i("VJDpsofs"), _0xCFG).CornerRadius = UDim.new(0, 15)
+-- Auto Click วงกลมสีเขียว (เลื่อนเมาส์ผู้เล่นไปคลิก)
+local LastClick = 0
+local Mouse = LocalPlayer:GetMouse()
 
-local _0xLST = Instance.new(_0x7g8h9i("VJMjtuMbzpvu"))
-_0xLST.Parent = _0xCFG
-_0xLST.Padding = UDim.new(0, 8)
-_0xLST.HorizontalAlignment = Enum.HorizontalAlignment.Center
+local function AutoClickCircle()
+    if not Settings.AutoClick or not Settings.MiniGame then return end
+    if tick() - LastClick < Settings.ClickDelay then return end
+    
+    local PlayerGui = LocalPlayer:FindFirstChild("PlayerGui")
+    if not PlayerGui then return end
+    
+    -- Path: PlayerGui.PotionMinigame.Frame.Bar.Circle
+    local potionMini = PlayerGui:FindFirstChild("PotionMinigame")
+    if not potionMini then return end
+    
+    local frame = potionMini:FindFirstChild("Frame")
+    if not frame then return end
+    
+    local bar = frame:FindFirstChild("Bar")
+    if not bar then return end
+    
+    local circle = bar:FindFirstChild("Circle")
+    if not circle then return end
+    
+    -- เลื่อนเมาส์ผู้เล่นไปคลิกวงกลม
+    LastClick = tick()
+    local pos = circle.AbsolutePosition
+    local size = circle.AbsoluteSize
+    local centerX = pos.X + size.X / 2
+    local centerY = pos.Y + size.Y / 2
+    
+    -- เลื่อนเมาส์
+    Mouse.Move = Vector2.new(centerX, centerY)
+    task.wait(0.01)
+    
+    -- คลิก
+    local VIM = game:GetService("VirtualInputManager")
+    VIM:SendMouseButtonEvent(centerX, centerY, 0, true, game, 1)
+    task.wait(0.01)
+    VIM:SendMouseButtonEvent(centerX, centerY, 0, false, game, 1)
+end
 
-local _0xTTL = Instance.new(_0x7g8h9i("UfyuMbcfm"))
-_0xTTL.Text = _0x7g8h9i("Ifsnbopt!Nfnpsz!Gjy")
-_0xTTL.Font = Enum.Font.GothamBold
-_0xTTL.TextColor3 = Color3.new(1, 1, 1)
-_0xTTL.TextSize = 22
-_0xTTL.Size = UDim2.new(1, 0, 0, 60)
-_0xTTL.BackgroundTransparency = 1
-_0xTTL.Parent = _0xCFG
+-- ==========================================
+-- UI SETUP
+-- ==========================================
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "DungeonUI_V40"
+ScreenGui.Parent = CoreGui
+ScreenGui.ResetOnSpawn = false
 
-local function _0xADDBTN(_0xTXT, _0xKEY)
-    local _0xB = Instance.new(_0x7g8h9i("UfyuCvuupo"))
-    _0xB.Size = UDim2.new(0.9, 0, 0, 50)
-    _0xB.Text = _0xTXT .. _0x7g8h9i("!;!PGG")
-    _0xB.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
-    _0xB.TextColor3 = Color3.new(1, 1, 1)
-    _0xB.Font = Enum.Font.GothamBold
-    _0xB.TextSize = 18
-    _0xB.Parent = _0xCFG
-    Instance.new(_0x7g8h9i("VJDpsofs"), _0xB).CornerRadius = UDim.new(0, 8)
-    _0xB.MouseButton1Click:Connect(function()
-        if _0xKEY == _0x7g8h9i("TjmfouBjnNpef") then
-            _0xSETT[_0xKEY] = (_0xSETT[_0xKEY] == _0x7g8h9i("GPW")) and _0x7g8h9i("471") or _0x7g8h9i("GPW")
-            _0xB.Text = _0x7g8h9i("Npef;!") .. _0xSETT[_0xKEY]
-        else
-            _0xSETT[_0xKEY] = not _0xSETT[_0xKEY]
-            _0xB.BackgroundColor3 = _0xSETT[_0xKEY] and Color3.fromRGB(0, 180, 100) or Color3.fromRGB(60, 60, 60)
-            _0xB.Text = _0xTXT .. _0x7g8h9i("!;!") .. (_0xSETT[_0xKEY] and _0x7g8h9i("PO") or _0x7g8h9i("PGG"))
-        end
+local MainFrame = Instance.new("Frame")
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 16)
+MainFrame.Position = UDim2.new(0.5, -190, 0.5, -280)
+MainFrame.Size = UDim2.new(0, 380, 0, 600)
+MainFrame.Active = true
+MainFrame.Draggable = true
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 10)
+
+local Header = Instance.new("Frame")
+Header.Parent = MainFrame
+Header.Size = UDim2.new(1, 0, 0, 50)
+Header.BackgroundColor3 = Color3.fromRGB(0, 180, 100)
+Instance.new("UICorner", Header).CornerRadius = UDim.new(0, 10)
+
+local Title = Instance.new("TextLabel")
+Title.Parent = Header
+Title.Text = "DUNGEON V49 ✓"
+Title.Size = UDim2.new(1, -50, 1, 0)
+Title.BackgroundTransparency = 1
+Title.TextColor3 = Color3.new(1,1,1)
+Title.Font = Enum.Font.GothamBlack
+Title.TextSize = 15
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Parent = Header
+CloseBtn.Text = "X"
+CloseBtn.Size = UDim2.new(0, 50, 1, 0)
+CloseBtn.Position = UDim2.new(1, -50, 0, 0)
+CloseBtn.BackgroundTransparency = 1
+CloseBtn.TextColor3 = Color3.new(1,1,1)
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 20
+CloseBtn.MouseButton1Click:Connect(function() 
+    ScreenGui:Destroy()
+    getgenv().AutoDungeonID = "STOP" 
+end)
+
+local StatusFrame = Instance.new("Frame")
+StatusFrame.Parent = MainFrame
+StatusFrame.Position = UDim2.new(0, 15, 1, -70)
+StatusFrame.Size = UDim2.new(1, -30, 0, 55)
+StatusFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+Instance.new("UICorner", StatusFrame).CornerRadius = UDim.new(0, 8)
+
+local StatusLabel = Instance.new("TextLabel")
+StatusLabel.Parent = StatusFrame
+StatusLabel.Text = "Idle"
+StatusLabel.Position = UDim2.new(0, 10, 0, 5)
+StatusLabel.Size = UDim2.new(1, -20, 0, 22)
+StatusLabel.BackgroundTransparency = 1
+StatusLabel.TextColor3 = Color3.fromRGB(255, 200, 50)
+StatusLabel.Font = Enum.Font.GothamBold
+StatusLabel.TextSize = 13
+StatusLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local TargetLabel = Instance.new("TextLabel")
+TargetLabel.Parent = StatusFrame
+TargetLabel.Text = "Target: -"
+TargetLabel.Position = UDim2.new(0, 10, 0, 28)
+TargetLabel.Size = UDim2.new(1, -20, 0, 22)
+TargetLabel.BackgroundTransparency = 1
+TargetLabel.TextColor3 = Color3.fromRGB(100, 255, 150)
+TargetLabel.Font = Enum.Font.GothamBold
+TargetLabel.TextSize = 12
+TargetLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local Container = Instance.new("ScrollingFrame")
+Container.Parent = MainFrame
+Container.Position = UDim2.new(0, 15, 0, 65)
+Container.Size = UDim2.new(1, -30, 1, -150)
+Container.BackgroundTransparency = 1
+Container.ScrollBarThickness = 4
+Container.CanvasSize = UDim2.new(0, 0, 0, 520)
+Instance.new("UIListLayout", Container).Padding = UDim.new(0, 6)
+
+local function SetStatus(t) StatusLabel.Text = t end
+local function SetTarget(n, d) TargetLabel.Text = n and string.format("Target: %s (%.0fm)", n, d or 0) or "Target: -" end
+
+-- ==========================================
+-- UI COMPONENTS
+-- ==========================================
+local function CreateBtn(text, flag)
+    local B = Instance.new("TextButton")
+    B.Parent = Container
+    B.Size = UDim2.new(1, 0, 0, 42)
+    B.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+    B.Text = text .. " [OFF]"
+    B.TextColor3 = Color3.fromRGB(180, 180, 180)
+    B.Font = Enum.Font.GothamBold
+    B.TextSize = 13
+    Instance.new("UICorner", B).CornerRadius = UDim.new(0, 6)
+    B.MouseButton1Click:Connect(function()
+        Settings[flag] = not Settings[flag]
+        B.Text = text .. (Settings[flag] and " [ON]" or " [OFF]")
+        B.BackgroundColor3 = Settings[flag] and Color3.fromRGB(0, 140, 80) or Color3.fromRGB(35, 35, 45)
+        if flag == "Loop" and Settings.Loop then Settings.CurrentState = "LOBBY" end
     end)
 end
 
-_0xADDBTN(_0x7g8h9i("Tjmfou!Bjn"), _0x7g8h9i("TjmfouBjn"))
-_0xADDBTN(_0x7g8h9i("Npef;!GPW0471"), _0x7g8h9i("TjmfouBjnNpef"))
-_0xADDBTN(_0x7g8h9i("Tipx!Sbejvt"), _0x7g8h9i("TipxGPW"))
-_0xADDBTN(_0x7g8h9i("Hsffo!Epnf"), _0x7g8h9i("UbshfuJoejdbups"))
-_0xADDBTN(_0x7g8h9i("Sfe!Mjof"), _0x7g8h9i("FTQ`Mjof"))
+local function CreateSlider(text, var, step, min, max)
+    local F = Instance.new("Frame")
+    F.Parent = Container
+    F.Size = UDim2.new(1, 0, 0, 45)
+    F.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+    Instance.new("UICorner", F).CornerRadius = UDim.new(0, 6)
+    
+    local L = Instance.new("TextLabel")
+    L.Parent = F
+    L.Text = text .. ": " .. Settings[var]
+    L.Size = UDim2.new(0.55, 0, 1, 0)
+    L.Position = UDim2.new(0, 12, 0, 0)
+    L.BackgroundTransparency = 1
+    L.TextColor3 = Color3.new(1,1,1)
+    L.Font = Enum.Font.GothamBold
+    L.TextSize = 12
+    L.TextXAlignment = Enum.TextXAlignment.Left
+    
+    local function Upd(v)
+        Settings[var] = math.clamp(math.floor((Settings[var] + v) * 1000) / 1000, min, max)
+        L.Text = text .. ": " .. Settings[var]
+    end
+    
+    local M = Instance.new("TextButton")
+    M.Parent = F; M.Text = "-"; M.Size = UDim2.new(0, 40, 0, 35)
+    M.Position = UDim2.new(1, -90, 0.5, -17)
+    M.BackgroundColor3 = Color3.fromRGB(70, 35, 35)
+    M.TextColor3 = Color3.new(1,1,1); M.Font = Enum.Font.GothamBold; M.TextSize = 18
+    Instance.new("UICorner", M).CornerRadius = UDim.new(0, 6)
+    M.MouseButton1Click:Connect(function() Upd(-step) end)
+    
+    local P = Instance.new("TextButton")
+    P.Parent = F; P.Text = "+"; P.Size = UDim2.new(0, 40, 0, 35)
+    P.Position = UDim2.new(1, -45, 0.5, -17)
+    P.BackgroundColor3 = Color3.fromRGB(35, 70, 35)
+    P.TextColor3 = Color3.new(1,1,1); P.Font = Enum.Font.GothamBold; P.TextSize = 18
+    Instance.new("UICorner", P).CornerRadius = UDim.new(0, 6)
+    P.MouseButton1Click:Connect(function() Upd(step) end)
+end
 
-_0xUI.InputBegan:Connect(function(_0xINP)
-    if _0xINP.KeyCode == Enum.KeyCode.RightControl then _0xCFG.Visible = not _0xCFG.Visible end
+CreateBtn("Auto Loop", "Loop")
+CreateBtn("Attack", "Attack")
+CreateBtn("Walk", "Walk")
+CreateBtn("Mini-Game", "MiniGame")
+CreateBtn("Auto Click", "AutoClick")
+CreateBtn("Anti AFK", "AntiAFK")
+CreateSlider("Brew Multi", "BrewMultiplier", 0.1, 0.1, 100.0)
+CreateSlider("Click Delay", "ClickDelay", 0.01, 0.01, 0.5)
+CreateSlider("Range", "Range", 15, 10, 500)
+CreateSlider("Keep Dist", "KeepDist", 2, 0, 50)
+CreateSlider("Delay", "Delay", 0.01, 0.01, 0.5)
+CreateSlider("Prediction", "Prediction", 0.02, 0, 0.3)
+
+-- ==========================================
+-- STATE MACHINE (FIXED)
+-- ==========================================
+task.spawn(function()
+    while CheckScript() do
+        if Settings.Loop then
+            if Settings.CurrentState == "LOBBY" then
+                SetStatus("[LOBBY] Starting...")
+                if RemoteEvent then
+                    pcall(function()
+                        RemoteEvent:FireServer("TeleportToPortals", {}, tick())
+                        task.wait(0.2)
+                        RemoteEvent:FireServer("ChangeDifficulty", {"Hard"}, tick())
+                        task.wait(0.2)
+                        RemoteEvent:FireServer("StartGame", nil, tick())
+                    end)
+                end
+                task.wait(1.5)
+                Settings.CurrentState = "STARTING"
+                
+            elseif Settings.CurrentState == "STARTING" then
+                SetStatus("[STARTING] Waiting...")
+                if IsAlive() then
+                    Settings.CurrentState = "FIGHTING"
+                    Cache.Target = nil
+                end
+                
+            elseif Settings.CurrentState == "FIGHTING" then
+                SetStatus("[FIGHTING]")
+                -- เช็คตายเฉพาะเมื่อ DeathScreen.Visible = true
+                if IsDeathScreenShowing() then
+                    Settings.CurrentState = "LEAVING"
+                end
+                
+            elseif Settings.CurrentState == "LEAVING" then
+                SetStatus("[LEAVING] Exiting...")
+                -- Fire remote หลายครั้งจนกว่าจะออก
+                for i = 1, 5 do
+                    LeaveDeathGame()
+                    task.wait(0.3)
+                    if not IsDeathScreenShowing() then
+                        break
+                    end
+                end
+                task.wait(0.5)
+                -- กลับ lobby
+                if not IsDeathScreenShowing() then
+                    Settings.CurrentState = "LOBBY"
+                end
+            end
+        else
+            SetStatus("Idle")
+        end
+        task.wait(0.2)
+    end
 end)
 
-print(_0x7g8h9i("Ifsnbopt!Nfnpsz!Mfbl!Gjyfe"))
+-- ==========================================
+-- COMBAT LOOP (FIXED - ไม่ขึ้นกับ Loop mode)
+-- ==========================================
+RunService.Heartbeat:Connect(function()
+    if not CheckScript() then return end
+    AutoClickCircle() -- Auto click วงกลมสีเขียว
+    
+    -- ถ้าตายหรือ DeathScreen โชว์ = หยุด
+    if not IsAlive() or IsDeathScreenShowing() then
+        SetTarget(nil)
+        return
+    end
+    
+    -- ถ้าเปิด Loop แต่ไม่ใช่ FIGHTING = หยุด
+    if Settings.Loop and Settings.CurrentState ~= "FIGHTING" then
+        SetTarget(nil)
+        return
+    end
+    
+    -- หาเป้า
+    local target, tRoot = GetTarget()
+    local myRoot = GetMyRoot()
+    local myHum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid")
+    
+    if not target or not tRoot or not myRoot or not myHum then
+        SetTarget(nil)
+        return
+    end
+    
+    local dist = (myRoot.Position - tRoot.Position).Magnitude
+    SetTarget(target.Name, dist)
+    
+    -- WALK
+    if Settings.Walk then
+        local d = Settings.KeepDist
+        if dist > d + 5 then
+            myHum:MoveTo(tRoot.Position)
+        elseif dist < d - 5 then
+            myHum:MoveTo(tRoot.Position + (myRoot.Position - tRoot.Position).Unit * d)
+        end
+    end
+    
+    -- ATTACK
+    if Settings.Attack then
+        local now = tick()
+        if now - Cache.LastAttack >= Settings.Delay then
+            Cache.LastAttack = now
+            local aim = CFrame.lookAt(myRoot.Position, GetPredictedPos(tRoot) or tRoot.Position)
+            if RemoteEvent then
+                pcall(function() RemoteEvent:FireServer("UseMove", {aim}, tick()) end)
+            end
+        end
+    end
+end)
+
+print("✓ Dungeon V49 Loaded - Mouse Move Click")
